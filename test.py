@@ -4,7 +4,7 @@ out=root/'build'/'tests';out.mkdir(parents=True,exist_ok=True)
 java=pathlib.Path(os.environ['JAVA_HOME'])/'bin'
 suffix='.exe' if os.name=='nt' else ''
 src=root/'src/main/java/io/github/icassius/pixelvcrbt'
-names=['SessionGate','EarlyMediaPolicy','FallbackPlan','FallbackRecovery','HistoryPolicy','DetectionStatus','ModuleVersion','FeatureContract','HookInstallation','HookRegistry','RuntimeReplyGate','ImsQueries','AudioRestoreAttempt','DiagnosticState','SwitchValue','EndpointSelection']
+names=['SessionGate','EarlyMediaPolicy','FallbackPlan','FallbackRecovery','HistoryPolicy','DetectionStatus','ModuleVersion','FeatureContract','HookInstallation','HookRegistry','RuntimeReplyGate','ImsQueries','AudioRestoreAttempt','DiagnosticState','SwitchValue','EndpointSelection','SystemPropertyFlags','CarrierTarget']
 subprocess.run([str(java/('javac'+suffix)),'-encoding','UTF-8','-d',str(out)]+[str(src/(n+'.java')) for n in names]+[str(root/'tests'/(n+'Test.java')) for n in names if n!='SwitchValue'],check=True)
 for name in names:
     if name!='SwitchValue':subprocess.run([str(java/('java'+suffix)),'-cp',str(out),'io.github.icassius.pixelvcrbt.'+name+'Test'],check=True)

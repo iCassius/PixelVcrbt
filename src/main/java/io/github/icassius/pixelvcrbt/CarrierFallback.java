@@ -36,10 +36,9 @@ final class CarrierFallback {
         if(!busy.compareAndSet(false,true))return;
         worker.execute(()->{try{apply(context);}catch(Throwable t){lastState="failed:"+t.getClass().getSimpleName();android.util.Log.w(TAG,"fallback_failed "+t.getClass().getSimpleName());}finally{busy.set(false);}});
     }
-    private static boolean flag(String key,String def){try{return "1".equals(Class.forName("android.os.SystemProperties").getMethod("get",String.class,String.class).invoke(null,key,def));}catch(Throwable t){return false;}}
+    private static boolean flag(String key,String def){return SystemPropertyFlags.readEnabledOrFalse(key,def);}
     private static boolean loaded(SubscriptionInfo target)throws Exception{
-        String value=(String)Class.forName("android.os.SystemProperties").getMethod("get",String.class,String.class).invoke(null,"gsm.sim.state","");
-        String[] states=value.split(",",-1);int slot=target.getSimSlotIndex();return slot>=0&&slot<states.length&&"LOADED".equals(states[slot]);
+        return SystemPropertyFlags.isSimSlotLoaded(target.getSimSlotIndex());
     }
     private static boolean idle(Context c){
         TelecomManager telecom=c.getSystemService(TelecomManager.class);
@@ -48,7 +47,7 @@ final class CarrierFallback {
     }
     private static void apply(Context c)throws Exception{
         capability=false;attempted=false;lastState="probing";
-        if(!"com.google.android.dialer".equals(c.getPackageName())){lastState="wrong_host";return;}
+        if(!CarrierTarget.DIALER_PACKAGE.equals(c.getPackageName())){lastState="wrong_host";return;}
         if(c.checkSelfPermission(Manifest.permission.MODIFY_PHONE_STATE)!=PackageManager.PERMISSION_GRANTED){lastState="permission_missing";return;}
         // These vendor keys belong to the Shannon implementation, not every privileged Dialer.
         ServiceInfo vendor=c.getPackageManager().getServiceInfo(new ComponentName("com.shannon.imsservice","com.shannon.imsservice.ShannonImsService"),PackageManager.GET_META_DATA);
@@ -64,11 +63,11 @@ final class CarrierFallback {
         if(loader==null){lastState="service_unavailable";return;}
         java.lang.reflect.Method override=FeatureContract.instanceMethod(loader.getClass(),"overrideConfig",void.class,int.class,PersistableBundle.class,boolean.class);
         capability=true;
-        if(flag("persist.sys.vcrbt.disabled","0")||!flag("persist.sys.vcrbt.carrier_fallback","1")||new java.io.File(c.getFilesDir(),"vcrbt_disabled").exists()){lastState="disabled";return;}
+        if(flag(SystemPropertyFlags.KEY_DISABLED,"0")||!flag(SystemPropertyFlags.KEY_CARRIER_FALLBACK,"1")||new java.io.File(c.getFilesDir(),SystemPropertyFlags.LOCAL_DISABLE_FILE).exists()){lastState="disabled";return;}
         if(!idle(c)){lastState="call_active";return;}
         SubscriptionManager sm=c.getSystemService(SubscriptionManager.class);SubscriptionInfo target=null;
         List<SubscriptionInfo> list=sm.getActiveSubscriptionInfoList();
-        if(list!=null)for(SubscriptionInfo i:list)if(i.getCarrierId()==2237&&"460".equals(i.getMccString())&&"11".equals(i.getMncString())){
+        if(list!=null)for(SubscriptionInfo i:list)if(CarrierTarget.matches(i.getCarrierId(),i.getMccString(),i.getMncString())){
             if(target!=null){lastState="ambiguous_subscription";return;}target=i;
         }
         if(target==null||!loaded(target)){lastState="subscription_not_ready";return;}

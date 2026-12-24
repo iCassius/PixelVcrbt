@@ -26,7 +26,7 @@ class ModernPackageTest(unittest.TestCase):
    classes.append(string(string_index))
   self.assertFalse(any(x.startswith(('Lio/github/libxposed/','Lde/robv/android/xposed/')) for x in classes))
   self.assertIn('Lio/github/icassius/pixelvcrbt/PixelVcrbtBridge;',classes)
-  for name in ['FeatureContract','DialerFeatures','HookInstallation','HookRegistry','RuntimeReplyGate','ImsQueries','VideoCallFeatures','AudioFeatures','AudioRestoreAttempt','CallEndpointRouter','DiagnosticState','FallbackRecovery','HistoryPolicy','RuntimeHistory','HistoryProvider']:
+  for name in ['FeatureContract','DialerFeatures','HookInstallation','HookRegistry','RuntimeReplyGate','ImsQueries','VideoCallFeatures','AudioFeatures','AudioRestoreAttempt','CallEndpointRouter','DiagnosticState','FallbackRecovery','HistoryPolicy','RuntimeHistory','HistoryProvider','SystemPropertyFlags','CarrierTarget','RemoteViewFinder']:
    self.assertIn('Lio/github/icassius/pixelvcrbt/'+name+';',classes)
  def test_loaded_identity_matches_current_sources(self):
   digest=hashlib.sha256()

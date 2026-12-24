@@ -26,9 +26,9 @@ final class ParameterReader {
         Result result=new Result();int sid=-1;
         boolean modify=false;
         try{
-            modify=context.getPackageManager().checkPermission(Manifest.permission.MODIFY_PHONE_STATE,"com.google.android.dialer")==PackageManager.PERMISSION_GRANTED;
+            modify=context.getPackageManager().checkPermission(Manifest.permission.MODIFY_PHONE_STATE,CarrierTarget.DIALER_PACKAGE)==PackageManager.PERMISSION_GRANTED;
         }catch(Exception ignored){}
-        Boolean disabled=property("persist.sys.vcrbt.disabled",false),audio=property("persist.sys.vcrbt.audio_preserve",true),fallback=property("persist.sys.vcrbt.carrier_fallback",true);
+        Boolean disabled=property(SystemPropertyFlags.KEY_DISABLED,false),audio=property(SystemPropertyFlags.KEY_AUDIO_PRESERVE,true),fallback=property(SystemPropertyFlags.KEY_CARRIER_FALLBACK,true);
         result.values.put(MODULE_FIELDS[0][0],disabled==null?null:!disabled);
         result.values.put(MODULE_FIELDS[1][0],audio);
         // UI-side prerequisites only; host capability must arrive in a fresh runtime reply.
@@ -37,7 +37,7 @@ final class ParameterReader {
         try{
             if(context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE)==PackageManager.PERMISSION_GRANTED){
                 List<SubscriptionInfo> list=context.getSystemService(SubscriptionManager.class).getActiveSubscriptionInfoList();
-                if(list!=null)for(SubscriptionInfo i:list)if(i.getCarrierId()==2237&&"460".equals(i.getMccString())&&"11".equals(i.getMncString())){
+                if(list!=null)for(SubscriptionInfo i:list)if(CarrierTarget.matches(i.getCarrierId(),i.getMccString(),i.getMncString())){
                     if(sid!=-1){sid=-1;break;}sid=i.getSubscriptionId();
                 }
                 if(sid!=-1){

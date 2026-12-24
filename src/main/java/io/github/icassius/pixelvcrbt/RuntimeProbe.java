@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 
 /** Live nonce-bound query; IMS has a separate bounded, coalesced request. */
 final class RuntimeProbe {
-    static final String UI="io.github.icassius.pixelvcrbt", DIALER="com.google.android.dialer";
+    static final String UI="io.github.icassius.pixelvcrbt", DIALER=CarrierTarget.DIALER_PACKAGE;
     static final String QUERY=UI+".QUERY_RUNTIME", REPLY=UI+".RUNTIME_REPLY";
     private final String instance=UUID.randomUUID().toString();
     private final Context host;
@@ -54,7 +54,7 @@ final class RuntimeProbe {
         try{
             SubscriptionInfo target=null;
             List<SubscriptionInfo> list=host.getSystemService(SubscriptionManager.class).getActiveSubscriptionInfoList();
-            if(list!=null)for(SubscriptionInfo info:list)if(info.getCarrierId()==2237&&"460".equals(info.getMccString())&&"11".equals(info.getMncString())){
+            if(list!=null)for(SubscriptionInfo info:list)if(CarrierTarget.matches(info.getCarrierId(),info.getMccString(),info.getMncString())){
                 if(target!=null){send(nonce,-1,false,-1);return;}target=info;
             }
             if(target==null){send(nonce,-1,false,-1);return;}

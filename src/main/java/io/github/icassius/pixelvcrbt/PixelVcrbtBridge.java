@@ -20,7 +20,7 @@ import io.github.libxposed.api.XposedInterface;
 
 /** Dialer-only early media renderer and bounded prerequisite fallback. No KSU files or handshake. */
 public final class PixelVcrbtBridge extends XposedModule {
-    private static final String PKG="com.google.android.dialer", TAG="PixelVcrbtBridge";
+    private static final String PKG=CarrierTarget.DIALER_PACKAGE, TAG="PixelVcrbtBridge";
     private static final Map<Call,Session> sessions=Collections.synchronizedMap(new IdentityHashMap<>());
     private static final HookRegistry<Method> hooks=new HookRegistry<>();
     private static final java.util.concurrent.atomic.AtomicBoolean entryInstalled=new java.util.concurrent.atomic.AtomicBoolean();
@@ -50,19 +50,18 @@ public final class PixelVcrbtBridge extends XposedModule {
     }
     private static boolean enabled() {
         try {
-            if(new java.io.File(app.getFilesDir(),"vcrbt_disabled").exists()){
+            if(new java.io.File(app.getFilesDir(),SystemPropertyFlags.LOCAL_DISABLE_FILE).exists()){
                 report(0,DiagnosticState.Step.MODULE_SWITCH,DiagnosticState.State.DISABLED,"local_switch_disabled");return false;
             }
-            return readFlag("persist.sys.vcrbt.disabled","0",true,DiagnosticState.Step.MODULE_SWITCH);
+            return readFlag(SystemPropertyFlags.KEY_DISABLED,"0",true,DiagnosticState.Step.MODULE_SWITCH);
         }catch(Throwable t){report(0,DiagnosticState.Step.MODULE_SWITCH,DiagnosticState.State.FAILED,"local_switch_read:"+errorType(t));return false;}
     }
     private static boolean audioPreserveEnabled(){
-        return readFlag("persist.sys.vcrbt.audio_preserve","1",false,DiagnosticState.Step.AUDIO_SWITCH);
+        return readFlag(SystemPropertyFlags.KEY_AUDIO_PRESERVE,"1",false,DiagnosticState.Step.AUDIO_SWITCH);
     }
     private static boolean readFlag(String key,String def,boolean inverted,DiagnosticState.Step step){
         try{
-            Method get=Class.forName("android.os.SystemProperties").getMethod("get",String.class,String.class);
-            Boolean value=SwitchValue.parse((String)get.invoke(null,key,def),inverted);
+            Boolean value=SystemPropertyFlags.readSwitch(key,def,inverted);
             if(value==null){report(0,step,DiagnosticState.State.FAILED,"invalid_property_value");return false;}
             report(0,step,value?DiagnosticState.State.READY:DiagnosticState.State.DISABLED,value?"enabled":"user_disabled");return value;
         }catch(Throwable t){report(0,step,DiagnosticState.State.FAILED,"property_read:"+errorType(t));return false;}
@@ -264,7 +263,7 @@ public final class PixelVcrbtBridge extends XposedModule {
             SubscriptionManager sm=(SubscriptionManager)app.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
             List<SubscriptionInfo> list=sm.getActiveSubscriptionInfoList();
             if(list==null)return false;
-            for(SubscriptionInfo i:list)if(i.getCarrierId()==2237&&"460".equals(i.getMccString())&&"11".equals(i.getMncString())&&
+            for(SubscriptionInfo i:list)if(CarrierTarget.matches(i.getCarrierId(),i.getMccString(),i.getMncString())&&
                     a.getId().equals(String.valueOf(i.getSubscriptionId())))return true;
         }catch(Throwable ignored){}
         return false;
@@ -567,27 +566,10 @@ public final class PixelVcrbtBridge extends XposedModule {
             }
         }
         View findRemote(View view,float minimum){
-            int id=view.getResources().getIdentifier("videocall_video_remote","id",PKG);
-            View anchor=id==0?null:view.findViewById(id);
-            if(anchor==null)return null;
-            List<View> candidates=new ArrayList<>();collectRemote(anchor,minimum,candidates);
-            return candidates.size()==1?candidates.get(0):null;
-        }
-        void collectRemote(View view,float minimum,List<View> candidates){
-            if(view==panel||!view.isShown()||!view.isAttachedToWindow())return;
-            String name="";try{if(view.getId()!=View.NO_ID)name=view.getResources().getResourceEntryName(view.getId()).toLowerCase(java.util.Locale.ROOT);}catch(Throwable ignored){}
-            if(name.contains("preview")||name.contains("camera")||name.contains("local"))return;
-            if(view.getWidth()*view.getHeight()>=minimum){
-                if(view instanceof TextureView&&((TextureView)view).isAvailable()&&((TextureView)view).getSurfaceTexture()!=null)candidates.add(view);
-                if(view instanceof SurfaceView&&((SurfaceView)view).getHolder().getSurface().isValid())candidates.add(view);
-            }
-            if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int n=0;n<group.getChildCount();n++)collectRemote(group.getChildAt(n),minimum,candidates);}
+            return RemoteViewFinder.findRemote(view,panel,PKG,minimum);
         }
         boolean hasLargeSurface(View view,float minimum){
-            if(view==panel||!view.isShown()||!view.isAttachedToWindow())return false;
-            if((view instanceof TextureView||view instanceof SurfaceView)&&view.getWidth()*view.getHeight()>=minimum)return true;
-            if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int n=0;n<group.getChildCount();n++)if(hasLargeSurface(group.getChildAt(n),minimum))return true;}
-            return false;
+            return RemoteViewFinder.hasLargeSurface(view,panel,minimum);
         }
         void observeNativeFrames(){
             nativeListener=texture.getSurfaceTextureListener();
@@ -637,5 +619,5 @@ public final class PixelVcrbtBridge extends XposedModule {
         void unregisterVideo(){providerReady=false;if(provider!=null){try{provider.unregisterCallback(videoCallback);}catch(Throwable ignored){}provider=null;}}
         void close(){closed=true;gate.stop();cancelAudio();detach();try{call.unregisterCallback(callback);}catch(Throwable ignored){}unregisterVideo();diagnostics.end(diagnosticSession);}
     }
-    private static int dp(Context c,int n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
+    private static int dp(Context c,int n){return RemoteViewFinder.dp(c,n);}
 }
