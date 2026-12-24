@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "stable": {
-    "versionCode": 22,
-    "versionName": "3.2.0",
+    "versionCode": 23,
+    "versionName": "3.2.1",
     "packageName": "io.github.icassius.pixelvcrbt",
-    "tag": "v3.2.0",
-    "apk": "PixelVcrbt-v3.2.0.apk",
-    "sha256": "5ffc208aed69318a0bdf210707b02faa370466828bd2545e30dad68da81dac60"
+    "tag": "v3.2.1",
+    "apk": "PixelVcrbt-v3.2.1.apk",
+    "sha256": "f36aec1f877e808daa86a4885d9e815f4e4782a0ddd0d5cbde77735fa5ff6cab"
   },
   "experimental": {
     "versionCode": 20,
